@@ -8,6 +8,9 @@ it works by using two Mediapipe models trained by google one to detect where the
 and the other just scales that bounding box to fit the whole hand before tracking 21 landmarks on the hand shown in this image
 <img width="1543" height="538" alt="image" src="https://github.com/user-attachments/assets/4e45b5f9-69dd-4eb3-841d-7f2420c2f892" />
 
+## how to work on the game
+you can just copy the whole repo into unity and you're good
+
 # all the mini games
 - sort the boxes: there's colored boxes coming down from the sky and two colored sides you have to rotate the stick in the middle to bounce the box into the right colored side
 - fruit salad: fruits will jump from the bottom of the screen slash them to gain points but bombs may come out too and if you cut a bomb you lose 5 seconds
