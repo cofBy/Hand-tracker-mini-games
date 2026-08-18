@@ -23,3 +23,4 @@ you need an android to be able to play the game you can download it from [it's i
 
 ### what's next
 This is just a very small demo and will be expanded on in the future
+<img width="427" height="879" alt="Screenshot 2026-07-15 140639" src="https://github.com/user-attachments/assets/eb3cc381-14c8-4517-a00e-95188f22d872" />
