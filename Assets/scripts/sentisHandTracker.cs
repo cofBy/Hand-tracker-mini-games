@@ -10,6 +10,7 @@ public class sentisHandTracker : MonoBehaviour
 {
     [Header("Detecting Palms")]
     public ModelAsset palmModelAsset;
+    public float palmZoom;
     Model runtimePalmModel;
     Worker palmWorker;
     Tensor<float> palmInputTensor;
@@ -44,7 +45,9 @@ public class sentisHandTracker : MonoBehaviour
     List<List<LineRenderer>> fingersPerHand = new List<List<LineRenderer>>();
 
     [Header("info")]
-    public Vector2[] handLandmarks = new Vector2[21];
+    public Vector2[] oldHandLandmarks = new Vector2[21];
+    public Vector2[] handLandmarks    = new Vector2[21];
+    public Vector2[] newHandLandmarks = new Vector2[21];
 
     [Header("rotating camera")]
     RenderTexture rotatedCam;
@@ -56,6 +59,11 @@ public class sentisHandTracker : MonoBehaviour
     public RawImage cameraFeed;
     public TextMeshProUGUI isFlexedText;
     public TextMeshProUGUI isRightHandText;
+
+    [Header("performance")]
+    public float refreshRate;
+    public AnimationCurve fillinCurve;
+    float interpProgress;
 
     int[][] fingerJoints = new int[][]
     {
@@ -91,12 +99,6 @@ public class sentisHandTracker : MonoBehaviour
         webCam = new WebCamTexture(device.name, 320, 240, 15);
         webCam.Play();
         flipCamera = device;
-
-        if (cameraFeed != null)
-        {
-            cameraFeed.texture = webCam;
-            if (flipCamera.isFrontFacing) cameraFeed.uvRect = new Rect(1, 0, -1, 1);
-        }
 
         for (int h = 0; h < maxHands; h++)
         {
@@ -137,6 +139,14 @@ public class sentisHandTracker : MonoBehaviour
 
         rotatedCam = new RenderTexture(320, 240, 0, RenderTextureFormat.ARGB32);
         rotatedCam.Create();
+
+        if (rotatedCam != null && cameraFeed != null)
+        {
+            cameraFeed.texture = rotatedCam;
+            if (flipCamera.isFrontFacing) cameraFeed.uvRect = new Rect(1, 0, -1, 1);
+        }
+
+        interpProgress = 1.0f;
     }
     List<Vector2> GeneratePalmAnchors()
     {
@@ -165,13 +175,52 @@ public class sentisHandTracker : MonoBehaviour
     }
     private void Update()
     {
-        if (webCam == null || !webCam.didUpdateThisFrame) return;
-        cameraAngle = webCam.videoRotationAngle * Mathf.Deg2Rad;
+        interpProgress += Time.deltaTime * refreshRate;
+        for (int h = 0; h < maxHands; h++)
+        {
+            if (newHandLandmarks != null)
+            {
+                setHandActive(h, true);
 
+                List<Transform> joints = jointInstancesPerHand[h];
+                List<LineRenderer> fingers = fingersPerHand[h];
+
+                for (int i = 0; i < handLandmarks.Length && i < joints.Count; i++)
+                {
+                    handLandmarks[i] = Vector3.LerpUnclamped(oldHandLandmarks[i], newHandLandmarks[i], fillinCurve.Evaluate(interpProgress));
+                    joints[i].position = handLandmarks[i];
+                }
+
+                for (int f = 0; f < fingers.Count; f++)
+                {
+                    for (int p = 0; p < fingerJoints[f].Length; p++)
+                    {
+                        int landmarkIndex = fingerJoints[f][p];
+                        fingers[f].SetPosition(p, handLandmarks[landmarkIndex]);
+                    }
+                }
+                if (isFlexedText != null) isFlexedText.text = isFlexed() ? "flexed" : "extended";
+            }
+            else
+            {
+                setHandActive(h, false);
+            }
+        }
+        if (interpProgress >= 1)
+        {
+            oldHandLandmarks = newHandLandmarks;
+            doSentis();
+            interpProgress = 0.0f;
+        }
+    }
+    void doSentis()
+    {
+        if (webCam == null) return;
+
+        cameraAngle = webCam.videoRotationAngle * Mathf.Deg2Rad;
         blitRotation(webCam, rotatedCam, cameraAngle);
 
         List<Candidate> handCandidates = PerformPalmDetection(rotatedCam);
-
         for (int h = 0; h < maxHands; h++)
         {
             if (h >= handCandidates.Count)
@@ -181,7 +230,7 @@ public class sentisHandTracker : MonoBehaviour
             }
 
             Candidate candidate = handCandidates[h];
-            Rect handRect = ExpandToSquare(candidate.box, 3f);
+            Rect handRect = ExpandToSquare(candidate.box, 4f);
 
             if (handRect.width <= 0 || handRect.height <= 0)
             {
@@ -206,31 +255,6 @@ public class sentisHandTracker : MonoBehaviour
                 float handedness = cpuTensor[0];
                 isRightHandText.text = handedness > 0f ? "right hand" : "left hand";
             }
-
-            if (handLandmarks != null)
-            {
-                setHandActive(h, true);
-
-                List<Transform> joints = jointInstancesPerHand[h];
-                List<LineRenderer> fingers = fingersPerHand[h];
-
-                for (int i = 0; i < handLandmarks.Length && i < joints.Count; i++) joints[i].position = handLandmarks[i];
-
-                for (int f = 0; f < fingers.Count; f++)
-                {
-                    for (int p = 0; p < fingerJoints[f].Length; p++)
-                    {
-                        int landmarkIndex = fingerJoints[f][p];
-                        fingers[f].SetPosition(p, handLandmarks[landmarkIndex]);
-                    }
-                }
-
-                if (isFlexedText != null) isFlexedText.text = isFlexed() ? "flexed" : "extended";
-            }
-            else
-            {
-                setHandActive(h, false);
-            }
         }
     }
 
@@ -239,7 +263,6 @@ public class sentisHandTracker : MonoBehaviour
         foreach (var j in jointInstancesPerHand[handIndex]) j.gameObject.SetActive(active);
         foreach (var f in fingersPerHand[handIndex]) f.gameObject.SetActive(active);
     }
-
     Rect ExpandToSquare(Rect box, float scale)
     {
         float w = Mathf.Clamp(box.width, 0, 1 / scale);
@@ -249,9 +272,10 @@ public class sentisHandTracker : MonoBehaviour
         float cy = box.y + h * 0.5f;
         float size = Mathf.Max(w, h) * scale;
 
-        float x = Mathf.Clamp(cx - size * 0.5f, 0, 1 - size);
-        float y = Mathf.Clamp(cy - size * 0.5f, 0, 1 - size);
-        return new Rect(x, y, size, size);
+        float extraZoom = palmZoom - 1.0f;
+        //float x = Mathf.Clamp(cx - size * 0.5f, 0.0f - size - extraZoom, 1.0f + size + extraZoom);
+        //float y = Mathf.Clamp(cy - size * 0.5f, 0.0f - size - extraZoom, 1.0f + size + extraZoom);
+        return new Rect(cx - size * 0.5f, cy - size * 0.5f, size, size);
     }
     List<Candidate> PerformPalmDetection(RenderTexture texture)
     {
@@ -314,13 +338,13 @@ public class sentisHandTracker : MonoBehaviour
             float w = landMarks[1].x - anchors[i].x;
             float h = landMarks[2].y - anchors[i].y;
 
-            float xMin = Mathf.Clamp01(cx - w * 0.5f);
-            float yMin = Mathf.Clamp01(cy - h * 0.5f);
+            float x = Mathf.Clamp01(cx - w * 0.5f);
+            float y = Mathf.Clamp01(cy - h * 0.5f);
 
             Vector2 dir = landMarks[4] - landMarks[2];
             float handAngle = NormalizeRadians((0.5f * Mathf.PI) - Mathf.Atan2(-dir.y, dir.x));
 
-            candidates.Add(new Candidate { box = new Rect(xMin, yMin, w, h), score = confidence, landMarks = landMarks, angle = handAngle });
+            candidates.Add(new Candidate { box = new Rect(x, y, w, h), score = confidence, landMarks = landMarks, angle = handAngle });
         }
 
         return NonMaxSuppression(candidates, iouThreshold, maxHands);
@@ -357,7 +381,7 @@ public class sentisHandTracker : MonoBehaviour
         blitMaterial.mainTexture = sourceTex;
         blitMaterial.SetPass(0);
 
-        Vector2 center = new Vector2(area.x + area.width * 0.5f, 1f - (area.y + area.height * 0.5f));
+        Vector2 center = new Vector2(area.x + area.width * 0.5f, 1.0f - (area.y + area.height * 0.5f));
         Vector2 halfExtents = new Vector2(area.width * 0.5f, area.height * 0.5f);
 
         Vector2[] localCorners = new Vector2[4]
@@ -400,7 +424,6 @@ public class sentisHandTracker : MonoBehaviour
         blitMaterial.mainTexture = sourceTex;
         blitMaterial.SetPass(0);
 
-        Vector2 center = new Vector2(0.5f, 0.5f);
         Vector2[] localCorners =
         {
             new Vector2(-0.5f, -0.5f),
@@ -417,7 +440,7 @@ public class sentisHandTracker : MonoBehaviour
         {
             float rotX = localCorners[i].x * cos - localCorners[i].y * sin;
             float rotY = localCorners[i].x * sin + localCorners[i].y * cos;
-            Vector2 uv = center + new Vector2(rotX, rotY);
+            Vector2 uv = new Vector2(0.5f, 0.5f) + new Vector2(rotX, rotY);
 
             GL.TexCoord2(uv.x, uv.y);
             if (i == 0) GL.Vertex3(0, 0, 0);
@@ -441,7 +464,7 @@ public class sentisHandTracker : MonoBehaviour
 
             Vector2 center = new Vector2(appliedCrop.x + appliedCrop.width * 0.5f, 1f - (appliedCrop.y + appliedCrop.height * 0.5f));
 
-            handLandmarks = new Vector2[21];
+            newHandLandmarks = new Vector2[21];
             for (int i = 0; i < 63; i += 3)
             {
                 float cropX = data[i] / 224f;
@@ -458,7 +481,7 @@ public class sentisHandTracker : MonoBehaviour
                 float globalX = center.x + rotX * appliedCrop.width;
                 float globalY = center.y + rotY * appliedCrop.height;
 
-                int size = Mathf.Max(Screen.width, Screen.height);
+                int size = Mathf.RoundToInt(Mathf.Max(Screen.width, Screen.height) * palmZoom);
                 float offsetX = (Screen.width - size) / 2f;
                 float offsetY = (Screen.height - size) / 2f;
 
@@ -466,19 +489,19 @@ public class sentisHandTracker : MonoBehaviour
                 float screenY = (globalY * size) + offsetY;
                 if (flipCamera.isFrontFacing) screenX = Screen.width - screenX;
 
-                handLandmarks[i / 3] = Camera.main.ScreenToWorldPoint(new Vector3(screenX, screenY, 10f));
+                newHandLandmarks[i / 3] = Camera.main.ScreenToWorldPoint(new Vector3(screenX, screenY, 10f));
             }
         }
         else
         {
-            handLandmarks = null;
+            newHandLandmarks = null;
         }
     }
 
-    public Vector2 palmCenter()
+    public Vector2 palmCenter(int index = 0)
     {
         if (handLandmarks == null) return new Vector2(0, 0);
-        return Vector3.Lerp(handLandmarks[0], handLandmarks[9], 0.5f);
+        return Vector3.Lerp(handLandmarks[index * 21 + 0], handLandmarks[index * 21 + 9], 0.5f);
     }
     public bool isFlexed()
     {

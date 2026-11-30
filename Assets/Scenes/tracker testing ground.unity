@@ -688,9 +688,17 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1017857050}
     - target: {fileID: 2735917237767605603, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
+      propertyPath: padding
+      value: 0.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2735917237767605603, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
       propertyPath: debugBox
       value: 
       objectReference: {fileID: 3264046150176805273, guid: eebb8ca7a395b7b4f8ce7907e855f7c4, type: 3}
+    - target: {fileID: 2735917237767605603, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
+      propertyPath: maxHands
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 2735917237767605603, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
       propertyPath: cameraFeed
       value: 
@@ -700,6 +708,14 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 644075371}
     - target: {fileID: 2735917237767605603, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
+      propertyPath: errorMargin
+      value: 0.01
+      objectReference: {fileID: 0}
+    - target: {fileID: 2735917237767605603, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
+      propertyPath: refreshRate
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 2735917237767605603, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
       propertyPath: isFlexedText
       value: 
       objectReference: {fileID: 1556444296}
@@ -707,6 +723,46 @@ PrefabInstance:
       propertyPath: isRightHandText
       value: 
       objectReference: {fileID: 866537}
+    - target: {fileID: 2735917237767605603, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
+      propertyPath: boundingBoxPrefab
+      value: 
+      objectReference: {fileID: 6581475528467317301, guid: eebb8ca7a395b7b4f8ce7907e855f7c4, type: 3}
+    - target: {fileID: 2735917237767605603, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
+      propertyPath: fillinCurve.m_Curve.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2735917237767605603, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
+      propertyPath: fillinCurve.m_Curve.Array.data[1].time
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2735917237767605603, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
+      propertyPath: fillinCurve.m_Curve.Array.data[1].value
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2735917237767605603, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
+      propertyPath: fillinCurve.m_Curve.Array.data[0].inSlope
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2735917237767605603, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
+      propertyPath: fillinCurve.m_Curve.Array.data[1].inSlope
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2735917237767605603, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
+      propertyPath: fillinCurve.m_Curve.Array.data[0].outSlope
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2735917237767605603, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
+      propertyPath: fillinCurve.m_Curve.Array.data[1].outSlope
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2735917237767605603, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
+      propertyPath: fillinCurve.m_Curve.Array.data[0].tangentMode
+      value: 34
+      objectReference: {fileID: 0}
+    - target: {fileID: 2735917237767605603, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
+      propertyPath: fillinCurve.m_Curve.Array.data[1].tangentMode
+      value: 34
+      objectReference: {fileID: 0}
     - target: {fileID: 4094679603491403421, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -750,6 +806,10 @@ PrefabInstance:
     - target: {fileID: 7952513734195736614, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
       propertyPath: m_Name
       value: hand inference
+      objectReference: {fileID: 0}
+    - target: {fileID: 7952513734195736614, guid: 0959dc6ff0a9dd44981ac495f3d3fae0, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
