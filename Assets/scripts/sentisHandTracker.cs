@@ -24,7 +24,7 @@ public class sentisHandTracker : MonoBehaviour
 
     List<Vector2> anchors = new List<Vector2>();
     TextureTransform nhwcTransform;
-
+                                                                
     [Header("Tracking Hands")]
     public ModelAsset model;
     Model runtimeModel;
@@ -83,6 +83,7 @@ public class sentisHandTracker : MonoBehaviour
 
     private void Start()
     {
+        Application.RequestUserAuthorization(UserAuthorization.WebCam);
         Shader blitShader = Shader.Find("Hidden/BlitCopy") ?? Shader.Find("Unlit/Texture");
         blitMaterial = new Material(blitShader);
 

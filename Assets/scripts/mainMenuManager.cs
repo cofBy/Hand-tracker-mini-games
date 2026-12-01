@@ -63,17 +63,12 @@ public class mainMenuManager : MonoBehaviour
 
     private void Start()
     {
-
-#if PLATFORM_ANDROID
         if (Permission.HasUserAuthorizedPermission(Permission.Camera) == false)
         {
             getPermissionPanel.SetActive(true);
             givePermission.onClick.AddListener(() => Permission.RequestUserPermission(Permission.Camera));
             Quit.onClick.AddListener(() => Application.Quit());
         }
-#else
-        getPermissionPanel.SetActive(false);
-#endif
     }
 
     private void Update()
